@@ -16,7 +16,7 @@ The most helpful way you can contribute is to
 
 ### Development
 
-This is a [Next.js 15](https://nextjs.org/docs) app and sticks to Next.js
+This is a [Next.js](https://nextjs.org/docs) app and sticks to Next.js
 conventions as much as possible.
 
 After cloning and populating your `.env` file (see
