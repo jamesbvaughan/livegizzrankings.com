@@ -26,9 +26,7 @@ export async function generateStaticParams(): Promise<Params[]> {
 interface Params {
   albumSlug: string;
 }
-interface Props {
-  params: Promise<Params>;
-}
+type Props = PageProps<"/albums/[albumSlug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { albumSlug } = await params;

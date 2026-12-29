@@ -6,9 +6,7 @@ import AlbumForm from "@/components/AlbumForm";
 import { PageContent, PageTitle } from "@/components/ui";
 import { getAlbumBySlug } from "@/dbUtils";
 
-interface EditAlbumPageProps {
-  params: Promise<{ albumSlug: string }>;
-}
+type EditAlbumPageProps = PageProps<"/albums/[albumSlug]/edit">;
 
 export async function generateMetadata({
   params,

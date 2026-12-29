@@ -10,9 +10,7 @@ import { db } from "@/drizzle/db";
 import { showVideos } from "@/drizzle/schema";
 import { getShowTitle } from "@/utils";
 
-interface EditShowPageProps {
-  params: Promise<{ showSlug: string }>;
-}
+type EditShowPageProps = PageProps<"/shows/[showSlug]/edit">;
 
 export async function generateMetadata({
   params,

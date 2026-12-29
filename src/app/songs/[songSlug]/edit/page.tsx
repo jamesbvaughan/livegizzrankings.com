@@ -7,9 +7,7 @@ import { PageContent, PageTitle } from "@/components/ui";
 import { getSongBySlug } from "@/dbUtils";
 import { db } from "@/drizzle/db";
 
-interface EditSongPageProps {
-  params: Promise<{ songSlug: string }>;
-}
+type EditSongPageProps = PageProps<"/songs/[songSlug]/edit">;
 
 export async function generateMetadata({
   params,

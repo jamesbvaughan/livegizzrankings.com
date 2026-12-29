@@ -10,9 +10,7 @@ import { getNominationById } from "@/dbUtils";
 import { db } from "@/drizzle/db";
 import { performances } from "@/drizzle/schema";
 
-interface EditNominationPageProps {
-  params: Promise<{ nominationId: string }>;
-}
+type EditNominationPageProps = PageProps<"/nominations/[nominationId]/edit">;
 
 export function generateMetadata(): Metadata {
   return {

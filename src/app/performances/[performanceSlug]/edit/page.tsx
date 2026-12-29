@@ -9,9 +9,8 @@ import { getPerformanceBySlug, getShowById, getSongById } from "@/dbUtils";
 import { db } from "@/drizzle/db";
 import { getPerformanceTitle, getShowTitle } from "@/utils";
 
-interface EditPerformancePageProps {
-  params: Promise<{ performanceSlug: string }>;
-}
+type EditPerformancePageProps =
+  PageProps<"/performances/[performanceSlug]/edit">;
 
 export async function generateMetadata({
   params,

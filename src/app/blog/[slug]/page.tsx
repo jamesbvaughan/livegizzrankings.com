@@ -21,13 +21,7 @@ export function generateStaticParams() {
   }));
 }
 
-interface Params {
-  slug: string;
-}
-
-interface Props {
-  params: Promise<Params>;
-}
+type Props = PageProps<"/blog/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

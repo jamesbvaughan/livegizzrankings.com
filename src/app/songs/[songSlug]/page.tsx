@@ -32,9 +32,7 @@ export async function generateStaticParams(): Promise<Params[]> {
 interface Params {
   songSlug: string;
 }
-interface Props {
-  params: Promise<Params>;
-}
+type Props = PageProps<"/songs/[songSlug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { songSlug } = await params;
