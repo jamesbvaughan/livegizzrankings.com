@@ -4,6 +4,8 @@ import type { SentryBuildOptions } from "@sentry/nextjs/config";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+import { IMAGE_HOSTS } from "./src/lib/imageUrls";
+
 const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
@@ -15,20 +17,10 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "f4.bcbits.com",
-      },
-      {
-        protocol: "https",
-        hostname: "ia801002.us.archive.org",
-      },
-      {
-        protocol: "https",
-        hostname: "i.songfishapp.com",
-      },
-    ],
+    remotePatterns: IMAGE_HOSTS.map((hostname) => ({
+      protocol: "https",
+      hostname,
+    })),
   },
   // eslint-disable-next-line require-await
   async headers() {
@@ -161,8 +153,8 @@ const imageSources = [
   // Avatar images
   "https://img.clerk.com",
 
-  // Bandcamp album images
-  "https://f4.bcbits.com",
+  // Album and show images
+  ...IMAGE_HOSTS.map((hostname) => `https://${hostname}`),
 ];
 
 const styleSources = [

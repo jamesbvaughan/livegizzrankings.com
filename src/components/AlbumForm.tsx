@@ -7,6 +7,7 @@ import type { Album } from "@/drizzle/schema";
 import type { ActionState } from "@/lib/actionState";
 import { getFormValue, initialActionState } from "@/lib/actionState";
 import { extractBandcampAlbumId } from "@/lib/extractEmbedCodes";
+import { IMAGE_HOSTS } from "@/lib/imageUrls";
 
 import { BoxedButton, BoxedButtonLink } from "./BoxedButtonLink";
 import { BoxedInput } from "./BoxedInput";
@@ -91,12 +92,15 @@ export default function AlbumForm({
         label="Image URL"
         id="imageUrl"
         name="imageUrl"
-        type="url"
+        type="text"
+        inputMode="url"
         required
-        pattern="https?://.*"
+        // Images can also be paths to files in the `public` directory.
+        pattern="(https://|/).+"
         defaultValue={getFormValue(formData, "imageUrl") ?? album?.imageUrl}
-        placeholder="https://example.com/album-cover.jpg"
-        errorMessage="Please enter a valid URL starting with http:// or https://"
+        placeholder="https://f4.bcbits.com/img/a0206419347_10.jpg"
+        helpText={`Must be from one of these sites: ${IMAGE_HOSTS.join(", ")}`}
+        errorMessage="Please enter a valid URL starting with https://"
       />
 
       <BoxedInput

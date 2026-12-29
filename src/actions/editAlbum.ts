@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { zfd } from "zod-form-data";
@@ -11,7 +11,9 @@ import { ensureAdmin } from "../auth/utils";
 import { db } from "../drizzle/db";
 import { albums } from "../drizzle/schema";
 import { logUpdate } from "../lib/activityLogger";
+import { findAlbumConflict } from "../lib/albumConflicts";
 import { sendEditNotification } from "../lib/emailNotification";
+import { getImageUrlError } from "../lib/imageUrls";
 import { getAlbumPath } from "../utils";
 
 const editAlbumSchema = zfd.formData({
@@ -42,15 +44,19 @@ export async function editAlbum(
     };
   }
 
-  // Check if slug is already used by a different album
-  const existingAlbumWithSlug = await db.query.albums.findFirst({
-    where: and(eq(albums.slug, slug), ne(albums.id, albumId)),
+  const imageUrlError = getImageUrlError(imageUrl);
+  if (imageUrlError) {
+    return { errorMessage: imageUrlError, formData };
+  }
+
+  const conflict = await findAlbumConflict({
+    slug,
+    title,
+    bandcampAlbumId,
+    excludeAlbumId: albumId,
   });
-  if (existingAlbumWithSlug) {
-    return {
-      errorMessage: `An album with the slug "${slug}" already exists.`,
-      formData,
-    };
+  if (conflict) {
+    return { errorMessage: conflict, formData };
   }
 
   const updatedAlbum = await db.transaction(async (tx) => {

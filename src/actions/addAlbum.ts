@@ -1,6 +1,5 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { zfd } from "zod-form-data";
@@ -11,7 +10,9 @@ import { ensureAdmin } from "../auth/utils";
 import { db } from "../drizzle/db";
 import { albums } from "../drizzle/schema";
 import { logCreate } from "../lib/activityLogger";
+import { findAlbumConflict } from "../lib/albumConflicts";
 import { sendEditNotification } from "../lib/emailNotification";
+import { getImageUrlError } from "../lib/imageUrls";
 import { getAlbumPath } from "../utils";
 
 const addAlbumSchema = zfd.formData({
@@ -31,14 +32,14 @@ export async function addAlbum(
   const { title, slug, releaseDate, imageUrl, bandcampAlbumId } =
     addAlbumSchema.parse(formData);
 
-  const existingAlbumWithSlug = await db.query.albums.findFirst({
-    where: eq(albums.slug, slug),
-  });
-  if (existingAlbumWithSlug) {
-    return {
-      errorMessage: `An album with the slug "${slug}" already exists.`,
-      formData,
-    };
+  const imageUrlError = getImageUrlError(imageUrl);
+  if (imageUrlError) {
+    return { errorMessage: imageUrlError, formData };
+  }
+
+  const conflict = await findAlbumConflict({ slug, title, bandcampAlbumId });
+  if (conflict) {
+    return { errorMessage: conflict, formData };
   }
 
   const newAlbum = await db.transaction(async (tx) => {

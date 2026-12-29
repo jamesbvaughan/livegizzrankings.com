@@ -1,6 +1,5 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { zfd } from "zod-form-data";
@@ -13,6 +12,8 @@ import { db } from "../drizzle/db";
 import { shows, showVideos } from "../drizzle/schema";
 import { logCreate } from "../lib/activityLogger";
 import { sendEditNotification } from "../lib/emailNotification";
+import { getImageUrlError } from "../lib/imageUrls";
+import { findShowConflict } from "../lib/showConflicts";
 import { parseShowVideos } from "../lib/showVideos";
 import { getShowPath } from "../utils";
 
@@ -42,14 +43,19 @@ export async function addShow(
     videos: videosJson,
   } = addShowSchema.parse(formData);
 
-  const existingShowWithSlug = await db.query.shows.findFirst({
-    where: eq(shows.slug, slug),
+  const imageUrlError = getImageUrlError(imageUrl);
+  if (imageUrlError) {
+    return { errorMessage: imageUrlError, formData };
+  }
+
+  const conflict = await findShowConflict({
+    slug,
+    date,
+    imageUrl,
+    bandcampAlbumId,
   });
-  if (existingShowWithSlug) {
-    return {
-      errorMessage: `A show with the slug "${slug}" already exists.`,
-      formData,
-    };
+  if (conflict) {
+    return { errorMessage: conflict, formData };
   }
 
   const parsedVideos = parseShowVideos(videosJson);
