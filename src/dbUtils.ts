@@ -93,7 +93,9 @@ export async function getPerformanceById(performanceId: string) {
 
 async function findPerformanceBySlug(performanceSlug: string) {
   "use cache";
-  cacheTag("performances");
+  // Includes the joined show row and is looked up by the song and show slugs,
+  // so all three tags apply.
+  cacheTag("performances", "songs", "shows");
   cacheLife("hours");
 
   const rows = await db
