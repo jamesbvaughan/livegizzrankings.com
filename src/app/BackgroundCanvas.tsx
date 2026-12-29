@@ -11,6 +11,9 @@ const maxShadowBlur = 40;
 
 const padding = 12;
 
+// The nonagon moves slowly enough that higher frame rates look the same.
+const minFrameInterval = 1000 / 30;
+
 function drawNonagon(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   vertices: Array<{ x: number; y: number }>,
@@ -83,38 +86,70 @@ export default function BackgroundCanvas() {
       ctx.scale(dpr, dpr);
     }
 
-    function animate(timestamp: number) {
-      ctx.clearRect(
-        0,
-        0,
-        offscreenCanvas.width / dpr,
-        offscreenCanvas.height / dpr,
-      );
-
-      const centerX = offscreenCanvas.width / dpr / 2;
-      const centerY = offscreenCanvas.height / dpr / 2;
+    function draw(timestamp: number) {
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
 
       const size = Math.min(cssWidth, cssHeight) / 2 - padding * 2;
       const rotation = (spinSpeed * timestamp) / 1000000;
       const scale = (Math.sin(timestamp / 5000) + 1) / 2;
       const shadowBlur =
         Math.floor(scale * (maxShadowBlur - minShadowBlur)) + minShadowBlur;
-      drawNonagon(ctx, vertices, centerX, centerY, size, rotation, shadowBlur);
-
-      requestAnimationFrame(animate);
+      drawNonagon(
+        ctx,
+        vertices,
+        cssWidth / 2,
+        cssHeight / 2,
+        size,
+        rotation,
+        shadowBlur,
+      );
     }
 
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
-    const frame = requestAnimationFrame((timestamp) => {
-      animate(timestamp);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let lastDrawnAt = -Infinity;
+
+    function animate(timestamp: number) {
+      // Allow a little slack so that frames arriving slightly early on 60Hz
+      // displays aren't skipped.
+      if (timestamp - lastDrawnAt >= minFrameInterval - 2) {
+        draw(timestamp);
+        lastDrawnAt = timestamp;
+      }
+
+      // For reduced motion, stop after drawing a single frame.
+      if (!reducedMotion.matches) {
+        frame = requestAnimationFrame(animate);
+      }
+    }
+
+    // Draw right away and restart the animation if it should be running.
+    function restart() {
+      cancelAnimationFrame(frame);
+      lastDrawnAt = -Infinity;
+      frame = requestAnimationFrame(animate);
+    }
+
+    function handleResize() {
+      // This clears the canvas, so it needs to be redrawn.
+      resizeCanvas();
+      restart();
+    }
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    reducedMotion.addEventListener("change", restart);
+
+    const fadeInFrame = requestAnimationFrame(() => {
       canvas.classList.add("opacity-15");
       canvas.classList.remove("opacity-0");
     });
 
     return () => {
-      window.removeEventListener("resize", resizeCanvas);
+      window.removeEventListener("resize", handleResize);
+      reducedMotion.removeEventListener("change", restart);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(fadeInFrame);
     };
   }, []);
 
