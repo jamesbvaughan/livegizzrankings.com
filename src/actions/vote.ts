@@ -135,10 +135,11 @@ export async function vote(
 
   // Invalidate all cached vote and ranking data. `updateTag` (rather than
   // `revalidateTag`) expires the caches immediately, so the voter sees their
-  // own vote reflected right away. "performances" covers everything that
-  // shows Elo ratings, which this vote just changed.
+  // own vote reflected right away. "ratings" covers everything that shows Elo
+  // ratings, which this vote just changed. It's separate from "performances" so
+  // that votes don't expire the many pages that don't show ratings.
   updateTag("votes");
-  updateTag("performances");
+  updateTag("ratings");
 
   const winner = await db.query.performances.findFirst({
     where: eq(performances.id, winnerId),

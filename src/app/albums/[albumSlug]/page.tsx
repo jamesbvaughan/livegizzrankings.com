@@ -16,6 +16,7 @@ import {
 import { getAlbumBySlug } from "@/dbUtils";
 import { db } from "@/drizzle/db";
 import { songs } from "@/drizzle/schema";
+import { getSongSummaries } from "@/lib/songSummaries";
 
 export async function generateStaticParams(): Promise<Params[]> {
   const allAlbums = await db.query.albums.findMany({ columns: { slug: true } });
@@ -56,7 +57,10 @@ export default async function Album({ params }: Props) {
   const { albumSlug } = await params;
   const album = await getAlbumBySlug(albumSlug);
 
-  const albumSongs = await getAlbumSongs(album.id);
+  const [albumSongs, songSummaries] = await Promise.all([
+    getAlbumSongs(album.id),
+    getSongSummaries(),
+  ]);
 
   const releaseDate = new Date(album.releaseDate);
   const formattedReleaseDate = new Intl.DateTimeFormat(undefined, {
@@ -99,7 +103,13 @@ export default async function Album({ params }: Props) {
 
         <div className="space-y-2">
           {albumSongs.map((song) => {
-            return <SongRow key={song.id} song={song} />;
+            return (
+              <SongRow
+                key={song.id}
+                song={song}
+                summary={songSummaries[song.id]}
+              />
+            );
           })}
         </div>
 

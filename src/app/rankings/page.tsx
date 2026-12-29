@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 export default async function Rankings() {
   "use cache";
   // Elo ratings change with every vote, so the `vote` action invalidates the
-  // "performances" tag.
-  cacheTag("performances", "songs", "shows");
+  // "ratings" tag.
+  cacheTag("performances", "ratings", "songs", "shows");
   cacheLife("hours");
 
   const performances = await db.query.performances.findMany({

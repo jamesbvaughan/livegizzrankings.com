@@ -118,24 +118,9 @@ async function GizzTapesNote({ show }: { show: Show }) {
   );
 }
 
-async function PerformanceElo({ performanceId }: { performanceId: string }) {
-  "use cache";
-  cacheTag("performances");
-  cacheLife("hours");
-
-  const performance = await db.query.performances.findFirst({
-    where: eq(performances.id, performanceId),
-  });
-  if (performance == null) {
-    return "No score yet";
-  }
-
-  return <EloScore score={performance.eloRating} />;
-}
-
 async function getShowPageData(showId: string) {
   "use cache";
-  cacheTag("performances", "songs", "albums", "shows");
+  cacheTag("performances", "ratings", "songs", "albums", "shows");
   cacheLife("hours");
 
   const result = await Promise.all([
@@ -242,9 +227,7 @@ export default async function ShowPage({ params }: Props) {
                       </Link>
 
                       <div className="text-muted">
-                        <Suspense fallback="Loading Elo score...">
-                          <PerformanceElo performanceId={performance.id} />
-                        </Suspense>
+                        <EloScore score={performance.eloRating} />
                       </div>
                     </div>
                   </li>

@@ -1,13 +1,10 @@
-import { count, desc, eq } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
 import Image from "next/image";
 import pluralize from "pluralize";
-import { Suspense } from "react";
 
 import { Link } from "@/components/Link";
-import { db } from "@/drizzle/db";
-import type { Song } from "@/drizzle/schema";
-import { performances, votes } from "@/drizzle/schema";
+import type { Show, Song } from "@/drizzle/schema";
+import type { SongSummary } from "@/lib/songSummaries";
+import { getSongVoteCounts } from "@/lib/songSummaries";
 import { songsNeverPlayedLive } from "@/songsNeverPlayedLive";
 import {
   getPerformancePathBySongAndShow,
@@ -17,42 +14,15 @@ import {
 
 import { AdminOnly } from "./authGates";
 
-async function VoteCount({ song }: { song: Song }) {
-  "use cache";
-  cacheTag("votes");
-  cacheLife("hours");
+async function VoteCount({ songId }: { songId: string }) {
+  const voteCounts = await getSongVoteCounts();
 
-  const [songVotes] = await db
-    .select({ songId: performances.songId, voteCount: count(votes.id) })
-    .from(votes)
-    .leftJoin(performances, eq(votes.winnerId, performances.id))
-    .having(({ songId }) => eq(songId, song.id))
-    .groupBy(({ songId }) => songId);
-
-  const voteCount = songVotes?.voteCount ?? 0;
-
-  return <> - {voteCount} votes</>;
+  return <> - {voteCounts[songId] ?? 0} votes</>;
 }
 
-async function TopPerformance({ song }: { song: Song }) {
-  "use cache";
-  cacheTag("performances", "shows");
-  cacheLife("hours");
-
-  const performance = await db.query.performances.findFirst({
-    where: eq(performances.songId, song.id),
-    orderBy: desc(performances.eloRating),
-    with: { show: true },
-  });
-  if (performance == null) {
-    return null;
-  }
-
-  const showTitle = getShowTitle(performance.show);
-  const performancePath = getPerformancePathBySongAndShow(
-    song,
-    performance.show,
-  );
+function TopPerformance({ song, show }: { song: Song; show: Show }) {
+  const showTitle = getShowTitle(show);
+  const performancePath = getPerformancePathBySongAndShow(song, show);
 
   return (
     <Link
@@ -61,10 +31,10 @@ async function TopPerformance({ song }: { song: Song }) {
     >
       <div>Top: {showTitle}</div>
 
-      {performance.show.imageUrl ? (
+      {show.imageUrl ? (
         <Image
           className="shrink-0"
-          src={performance.show.imageUrl}
+          src={show.imageUrl}
           alt={showTitle}
           width={24}
           height={24}
@@ -74,25 +44,14 @@ async function TopPerformance({ song }: { song: Song }) {
   );
 }
 
-const loadingTopPerformanceFallback = (
-  <span className="text-right">Loading top performance...</span>
-);
-
-async function getSongPerformances(songId: string) {
-  "use cache";
-  cacheTag("performances");
-  cacheLife("hours");
-
-  const result = await db.query.performances.findMany({
-    where: eq(performances.songId, songId),
-  });
-
-  return result;
-}
-
-export async function SongRow({ song }: { song: Song }) {
-  const songPerformances = await getSongPerformances(song.id);
-
+export function SongRow({
+  song,
+  summary,
+}: {
+  song: Song;
+  /** Undefined if the song doesn't have any performances. */
+  summary: SongSummary | undefined;
+}) {
   const songPath = getSongPath(song);
 
   return (
@@ -105,29 +64,25 @@ export async function SongRow({ song }: { song: Song }) {
         </Link>
 
         <div className="text-muted flex justify-between space-x-2">
-          {songPerformances.length === 0 ? (
-            songsNeverPlayedLive.includes(song.title) ? (
-              <span>They haven&apos;t played this live yet!</span>
-            ) : (
-              <span>
-                No performances added yet -{" "}
-                <Link href="/performances/add">add one</Link>!
-              </span>
-            )
-          ) : (
+          {summary ? (
             <>
               <div className="shrink-0">
-                {pluralize("performance", songPerformances.length, true)}
+                {pluralize("performance", summary.performanceCount, true)}
 
                 <AdminOnly>
-                  <VoteCount song={song} />
+                  <VoteCount songId={song.id} />
                 </AdminOnly>
               </div>
 
-              <Suspense fallback={loadingTopPerformanceFallback}>
-                <TopPerformance song={song} />
-              </Suspense>
+              <TopPerformance song={song} show={summary.topShow} />
             </>
+          ) : songsNeverPlayedLive.includes(song.title) ? (
+            <span>They haven&apos;t played this live yet!</span>
+          ) : (
+            <span>
+              No performances added yet -{" "}
+              <Link href="/performances/add">add one</Link>!
+            </span>
           )}
         </div>
       </div>

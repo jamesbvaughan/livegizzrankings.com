@@ -10,6 +10,7 @@ import { SongRow } from "@/components/SongRow";
 import { PageContent, PageTitle } from "@/components/ui";
 import { db } from "@/drizzle/db";
 import { albums, songs } from "@/drizzle/schema";
+import { getSongSummaries } from "@/lib/songSummaries";
 import { getAlbumPath } from "@/utils";
 
 export const metadata: Metadata = {
@@ -18,9 +19,7 @@ export const metadata: Metadata = {
 
 async function getAlbumsWithSongs() {
   "use cache";
-  // Includes performances (whose Elo ratings change with every vote), so
-  // all three tags apply here.
-  cacheTag("songs", "albums", "performances");
+  cacheTag("songs", "albums");
   cacheLife("hours");
 
   const result = await db.query.albums.findMany({
@@ -28,9 +27,6 @@ async function getAlbumsWithSongs() {
     with: {
       songs: {
         orderBy: asc(songs.albumPosition),
-        with: {
-          performances: true,
-        },
       },
     },
   });
@@ -41,7 +37,10 @@ async function getAlbumsWithSongs() {
 // Not itself cached (the SongRow subtree contains auth-gated admin UI), but
 // all the data it reads comes from cached queries.
 async function SongList() {
-  const allAlbums = await getAlbumsWithSongs();
+  const [allAlbums, songSummaries] = await Promise.all([
+    getAlbumsWithSongs(),
+    getSongSummaries(),
+  ]);
 
   return (
     <PageContent>
@@ -73,7 +72,13 @@ async function SongList() {
 
               <div className="space-y-2">
                 {album.songs.map((song) => {
-                  return <SongRow key={song.id} song={song} />;
+                  return (
+                    <SongRow
+                      key={song.id}
+                      song={song}
+                      summary={songSummaries[song.id]}
+                    />
+                  );
                 })}
               </div>
             </div>

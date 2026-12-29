@@ -1,8 +1,7 @@
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import Image from "next/image";
-import { Suspense } from "react";
 
 import { AdminOnly, SignedInOnly } from "@/components/authGates";
 import { BoxedButtonLink } from "@/components/BoxedButtonLink";
@@ -14,12 +13,16 @@ import {
   PageTitle,
   PageType,
 } from "@/components/ui";
-import { getPerformancePath, getShowById, getSongBySlug } from "@/dbUtils";
+import { getSongBySlug } from "@/dbUtils";
 import { db } from "@/drizzle/db";
-import type { Performance } from "@/drizzle/schema";
+import type { Performance, Show, Song as SongType } from "@/drizzle/schema";
 import { performances } from "@/drizzle/schema";
 import { songsNeverPlayedLive } from "@/songsNeverPlayedLive";
-import { getAlbumPath, getShowTitle } from "@/utils";
+import {
+  getAlbumPath,
+  getPerformancePathBySongAndShow,
+  getShowTitle,
+} from "@/utils";
 
 export async function generateStaticParams(): Promise<Params[]> {
   const allSongs = await db.query.songs.findMany({ columns: { slug: true } });
@@ -42,30 +45,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function PerformanceRow({
+function PerformanceRow({
   performance,
+  song,
   index,
 }: {
-  performance: Performance;
+  performance: Performance & { show: Show };
+  song: SongType;
   index: number;
 }) {
-  const show = await getShowById(performance.showId);
+  const { show } = performance;
   const showTitle = getShowTitle(show);
-  const performancePath = await getPerformancePath(performance);
+  const performancePath = getPerformancePathBySongAndShow(song, show);
 
   return (
-    <li key={performance.id} className="flex">
+    <li className="flex">
       <div className="w-10 shrink-0 text-4xl">{index + 1}.</div>
 
       <div className="flex shrink-0 space-x-4">
         <div className="bg-background aspect-square w-24">
           {show.imageUrl ? (
-            <Image
-              src={show.imageUrl}
-              alt={showTitle}
-              width={500}
-              height={500}
-            />
+            <Image src={show.imageUrl} alt={showTitle} width={96} height={96} />
           ) : null}
         </div>
 
@@ -84,40 +84,15 @@ async function PerformanceRow({
   );
 }
 
-async function RankedPerformances({ songId }: { songId: string }) {
+async function getRankedPerformances(songId: string) {
   "use cache";
-  // The ranking includes performance Elo ratings (invalidated on every vote)
-  // along with joined show and song data.
-  cacheTag("performances", "shows", "songs");
-  cacheLife("hours");
-
-  const songPerformances = await db.query.performances.findMany({
-    where: eq(performances.songId, songId),
-    orderBy: desc(performances.eloRating),
-  });
-
-  return (
-    <ol className="space-y-4">
-      {songPerformances.map((performance, index) => {
-        return (
-          <PerformanceRow
-            performance={performance}
-            index={index}
-            key={performance.id}
-          />
-        );
-      })}
-    </ol>
-  );
-}
-
-async function getSongPerformances(songId: string) {
-  "use cache";
-  cacheTag("performances");
+  cacheTag("performances", "ratings", "shows");
   cacheLife("hours");
 
   const result = await db.query.performances.findMany({
     where: eq(performances.songId, songId),
+    orderBy: [desc(performances.eloRating), asc(performances.id)],
+    with: { show: true },
   });
 
   return result;
@@ -127,7 +102,7 @@ export default async function Song({ params }: Props) {
   const { songSlug } = await params;
   const song = await getSongBySlug(songSlug);
 
-  const songPerformances = await getSongPerformances(song.id);
+  const songPerformances = await getRankedPerformances(song.id);
 
   const albumPath = getAlbumPath(song.album);
 
@@ -170,9 +145,16 @@ export default async function Song({ params }: Props) {
             <p>No performances of {song.title} have been added yet.</p>
           )
         ) : (
-          <Suspense fallback="Loading performances...">
-            <RankedPerformances songId={song.id} />
-          </Suspense>
+          <ol className="space-y-4">
+            {songPerformances.map((performance, index) => (
+              <PerformanceRow
+                key={performance.id}
+                performance={performance}
+                song={song}
+                index={index}
+              />
+            ))}
+          </ol>
         )}
 
         {songPerformances.length >= 2 && (
