@@ -58,30 +58,43 @@ function rawHtml(html: string) {
   return { __html: html };
 }
 
+async function fetchGizzTapesNote(showId: string): Promise<string | null> {
+  const response = await fetch(
+    `https://tapes.kglw.net/api/v1/shows/${showId}.json`,
+  );
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Gizz Tapes responded with status ${response.status}`);
+  }
+
+  const { notes } = (await response.json()) as { notes?: string | null };
+  return notes ?? null;
+}
+
 async function GizzTapesNote({ show }: { show: Show }) {
   "use cache";
-  // External content that changes rarely; refetched on the "hours" schedule
-  // rather than on every page load.
-  cacheLife("hours");
 
   const gizzTapesShowId = show.date;
 
   let note: string | null;
   try {
-    const response = await fetch(
-      `https://tapes.kglw.net/api/v1/shows/${gizzTapesShowId}.json`,
-    );
-    note =
-      response.status === 404
-        ? null
-        : ((await response.json()) as { notes: string }).notes;
+    note = await fetchGizzTapesNote(gizzTapesShowId);
   } catch (error) {
+    // Try again soon, since this is probably a temporary outage.
+    cacheLife("minutes");
+
     const showTitle = getShowTitle(show);
     console.error(`Unable to fetch Gizz Tapes notes for ${showTitle}:`, error);
     return <div>Error fetching Gizz Tapes notes for this show.</div>;
   }
 
-  if (note === null) {
+  // External content that changes rarely; refetched on the "hours" schedule
+  // rather than on every page load.
+  cacheLife("hours");
+
+  if (!note) {
     return <div>No Gizz Tapes notes for this show.</div>;
   }
 
