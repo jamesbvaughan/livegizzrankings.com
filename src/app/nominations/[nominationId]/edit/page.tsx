@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 
 import { editNomination } from "@/actions/editNomination";
@@ -28,21 +28,27 @@ export default async function EditNominationPage({
   await ensureAdmin();
 
   const { nominationId } = await params;
-  const [nomination, recentPerformances] = await Promise.all([
-    getNominationById(nominationId),
-    db.query.performances.findMany({
-      limit: 50,
-      orderBy: desc(performances.createdAt),
-      with: {
-        song: {
-          with: {
-            album: true,
-          },
+  const nomination = await getNominationById(nominationId);
+
+  const recentPerformances = await db.query.performances.findMany({
+    limit: 50,
+    orderBy: [
+      // Always include the performance that's already linked, however old it
+      // is. Otherwise the form couldn't select it, and saving would unlink it.
+      ...(nomination.performanceId
+        ? [desc(eq(performances.id, nomination.performanceId))]
+        : []),
+      desc(performances.createdAt),
+    ],
+    with: {
+      song: {
+        with: {
+          album: true,
         },
-        show: true,
       },
-    }),
-  ]);
+      show: true,
+    },
+  });
 
   return (
     <>
