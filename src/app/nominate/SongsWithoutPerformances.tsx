@@ -1,4 +1,4 @@
-import { count, eq, lte } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import Image from "next/image";
 
@@ -25,7 +25,7 @@ async function getSongsWithNPerformancesForAlbum(albumId: string, n: number) {
     .where(eq(songs.albumId, albumId))
     .leftJoin(performances, eq(performances.songId, songs.id))
     .groupBy(songs.id)
-    .having(lte(performanceCount, n));
+    .having(eq(performanceCount, n));
 
   return rows
     .map((row) => row.song)
