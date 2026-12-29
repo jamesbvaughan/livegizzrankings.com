@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 
 import { ensureSignedIn } from "@/auth/utils";
@@ -39,6 +41,22 @@ function pairKey(performanceIdA: string, performanceIdB: string) {
     : `${performanceIdB},${performanceIdA}`;
 }
 
+/**
+ * Decide which performance in a pair goes on the left and which on the right.
+ *
+ * Voters tend to favor one side, so each side needs to be equally likely or the
+ * rankings become biased. This hashes the user and pair instead of using a
+ * random number so that the sides don't swap if the page re-renders while the
+ * user is deciding.
+ */
+function assignSides([idA, idB]: Pair, userId: string): Pair {
+  const [first, second] = idA < idB ? [idA, idB] : [idB, idA];
+  const hash = createHash("sha256")
+    .update(`${userId},${pairKey(idA, idB)}`)
+    .digest();
+  return hash[0] % 2 === 0 ? [first, second] : [second, first];
+}
+
 function getAllPerformanceSongIds() {
   return db.query.performances.findMany({
     columns: {
@@ -66,9 +84,7 @@ export async function getPairCount() {
   return count;
 }
 
-async function getUserPairs() {
-  const userId = await ensureSignedIn();
-
+async function getUserPairs(userId: string) {
   const userPairs = await db.query.votes.findMany({
     where: eq(votes.voterId, userId),
     columns: {
@@ -80,9 +96,7 @@ async function getUserPairs() {
   return userPairs;
 }
 
-async function getUserSkippedPairs() {
-  const userId = await ensureSignedIn();
-
+async function getUserSkippedPairs(userId: string) {
   const userSkippedPairs = await db.query.skippedPairs.findMany({
     where: eq(skippedPairs.userId, userId),
     columns: {
@@ -103,12 +117,15 @@ async function getUserSkippedPairs() {
 const SHOW_ALL_PAIRS = false;
 
 export async function getRandomPairForCurrentUser(filterSongId?: string) {
-  // Get all of the pairs of performances that the current user has already
-  // voted on or skipped.
-  const userPairs = await getUserPairs();
-  const userSkippedPairs = await getUserSkippedPairs();
+  const userId = await ensureSignedIn();
 
-  const allPerformances = await getAllPerformanceSongIds();
+  const [userPairs, userSkippedPairs, allPerformances] = await Promise.all([
+    // All of the pairs of performances that the current user has already voted
+    // on or skipped.
+    getUserPairs(userId),
+    getUserSkippedPairs(userId),
+    getAllPerformanceSongIds(),
+  ]);
   const allPairs = generateAllPotentialPairs(allPerformances);
 
   const performanceToSongMap = new Map<string, string>();
@@ -219,5 +236,5 @@ export async function getRandomPairForCurrentUser(filterSongId?: string) {
     return pairKey(a[0], a[1]).localeCompare(pairKey(b[0], b[1]));
   });
 
-  return sortedPairs[0];
+  return assignSides(sortedPairs[0], userId);
 }
