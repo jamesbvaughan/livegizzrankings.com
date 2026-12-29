@@ -3,7 +3,6 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import {
-  browserTracingIntegration,
   captureRouterTransitionStart,
   consoleLoggingIntegration,
   init,
@@ -26,7 +25,6 @@ init({
       blockAllMedia: false,
     }),
     consoleLoggingIntegration(),
-    browserTracingIntegration(),
   ],
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.

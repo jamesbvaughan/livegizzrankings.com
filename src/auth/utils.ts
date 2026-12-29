@@ -30,7 +30,6 @@ export async function authWithSentry(): Promise<AuthSession> {
     id: session.userId ?? undefined,
     email: session.sessionClaims?.email ?? undefined,
     username: session.sessionClaims?.username ?? undefined,
-    ip_address: "{{auto}}",
   });
 
   return session;

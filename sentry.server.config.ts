@@ -5,7 +5,6 @@
 import * as Sentry from "@sentry/nextjs";
 import {
   consoleLoggingIntegration,
-  postgresIntegration,
   serveTunnelIntegration,
 } from "@sentry/nextjs";
 
@@ -19,7 +18,6 @@ Sentry.init({
   debug: false,
   integrations: [
     consoleLoggingIntegration(),
-    postgresIntegration(),
     // Forwards the events that browsers send to the `tunnel` configured in
     // `instrumentation-client.ts`.
     serveTunnelIntegration({ path: "/monitoring" }),

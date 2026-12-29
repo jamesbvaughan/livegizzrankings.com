@@ -1,8 +1,7 @@
 // eslint-disable-next-line no-unassigned-import
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
-import * as Sentry from "@sentry/nextjs";
+import { dark } from "@clerk/ui/themes";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
@@ -27,9 +26,6 @@ export const metadata: Metadata = {
   description,
   openGraph: {
     siteName: title,
-  },
-  other: {
-    ...Sentry.getTraceData(),
   },
 };
 

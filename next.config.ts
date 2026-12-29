@@ -11,7 +11,11 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
   },
   cacheComponents: true,
-  // Keeps the existing `<Link>` prefetching behavior. See
+  // Prefetches each link's whole page instead of a shared shell for each route.
+  // This makes more requests, but the shell doesn't include any page-specific
+  // content, so navigating with it is noticeably slower (~350ms instead of
+  // ~50ms for song pages). This option will be removed in the next major version
+  // of Next.js. See
   // https://nextjs.org/docs/app/guides/adopting-partial-prefetching
   partialPrefetching: false,
   typedRoutes: true,
@@ -65,17 +69,9 @@ const sentryConfig: SentryBuildOptions = {
     enabled: true,
   },
 
-  webpack: {
-    // Automatically tree-shake Sentry logger statements to reduce bundle size
-    treeshake: {
-      removeDebugLogging: true,
-    },
-
-    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-    // See the following for more information:
-    // https://docs.sentry.io/product/crons/
-    // https://vercel.com/docs/cron-jobs
-    automaticVercelMonitors: true,
+  bundleSizeOptimizations: {
+    // Remove Sentry's own debug logging from the bundle
+    excludeDebugStatements: true,
   },
 };
 
@@ -87,7 +83,7 @@ export default withBundleAnalyzer(
 // the app.
 //
 // Docs:
-//   - Next.js: https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy
+//   - Next.js: https://nextjs.org/docs/app/guides/content-security-policy
 //   - MDN: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy
 
 const scriptSources = [

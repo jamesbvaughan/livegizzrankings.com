@@ -12,7 +12,6 @@ export function SentryUserManager() {
       id: user?.id,
       email: user?.primaryEmailAddress?.emailAddress,
       username: user?.username ?? undefined,
-      ip_address: "{{auto}}",
     });
   }, [user]);
 
