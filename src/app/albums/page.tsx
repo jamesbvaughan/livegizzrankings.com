@@ -56,6 +56,7 @@ async function AlbumList() {
                       className="aspect-square w-full"
                       width={500}
                       height={500}
+                      sizes="(min-width: 720px) 219px, 33vw"
                     />
                     <div className="text-lg font-semibold">{album.title}</div>
                   </Link>

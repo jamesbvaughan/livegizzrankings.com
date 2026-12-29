@@ -40,6 +40,11 @@ async function ShowList() {
     );
   }
 
+  // The shows at the top of the page, whose images are visible right away.
+  const firstShows = new Set(
+    sortedShowsByYear.flatMap(([_year, shows]) => shows).slice(0, 4),
+  );
+
   return (
     <PageContent className="space-y-8">
       {sortedShowsByYear.map(([year, shows]) => {
@@ -48,7 +53,7 @@ async function ShowList() {
             <h3 className="text-2xl">{year}</h3>
 
             <div className="grid grid-cols-3 gap-4">
-              {shows.map((show, index) => {
+              {shows.map((show) => {
                 const showPath = getShowPath(show);
                 const showTitle = getShowTitle(show);
 
@@ -57,12 +62,13 @@ async function ShowList() {
                     <div className="bg-muted-3 aspect-square">
                       {show.imageUrl ? (
                         <Image
-                          preload={index < 4}
+                          preload={firstShows.has(show)}
                           src={show.imageUrl}
                           alt={`Album cover for ${showTitle}`}
                           className="aspect-square w-full"
                           width={500}
                           height={500}
+                          sizes="(min-width: 720px) 219px, 33vw"
                         />
                       ) : null}
                     </div>
