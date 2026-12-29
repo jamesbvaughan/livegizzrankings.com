@@ -39,7 +39,7 @@ function NominationBox({
   return (
     <div className="border-red mb-6 border p-4">
       <h3 className="text-foreground mb-2 font-semibold">
-        From nomination: &ldquo;{decodeURIComponent(nomination)}&rdquo;
+        From nomination: &ldquo;{nomination}&rdquo;
       </h3>
       {parseConfidence > 0 && (
         <div className="text-muted mt-2 text-sm">
@@ -111,8 +111,7 @@ export default async function AddPerformancePage({
   let defaultYoutubeVideoId = "";
 
   if (nomination && !songId && !showId) {
-    const decodedNomination = decodeURIComponent(nomination);
-    const parsed = parseNomination(decodedNomination, { songs, shows });
+    const parsed = parseNomination(nomination, { songs, shows });
     parsedSongId = parsed.songId;
     parsedShowId = parsed.showId;
     parseConfidence = parsed.confidence;
