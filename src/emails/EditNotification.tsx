@@ -8,7 +8,7 @@ import {
   Section,
   Text,
   Heading,
-} from "@react-email/components";
+} from "react-email";
 
 interface EditNotificationProps {
   entityType: string;

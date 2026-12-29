@@ -57,7 +57,7 @@ async function ShowList() {
                     <div className="bg-muted-3 aspect-square">
                       {show.imageUrl ? (
                         <Image
-                          priority={index < 4}
+                          preload={index < 4}
                           src={show.imageUrl}
                           alt={`Album cover for ${showTitle}`}
                           className="aspect-square w-full"

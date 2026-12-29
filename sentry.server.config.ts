@@ -3,7 +3,11 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
-import { consoleLoggingIntegration, postgresIntegration } from "@sentry/nextjs";
+import {
+  consoleLoggingIntegration,
+  postgresIntegration,
+  serveTunnelIntegration,
+} from "@sentry/nextjs";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -13,5 +17,11 @@ Sentry.init({
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
-  integrations: [consoleLoggingIntegration(), postgresIntegration()],
+  integrations: [
+    consoleLoggingIntegration(),
+    postgresIntegration(),
+    // Forwards the events that browsers send to the `tunnel` configured in
+    // `instrumentation-client.ts`.
+    serveTunnelIntegration({ path: "/monitoring" }),
+  ],
 });

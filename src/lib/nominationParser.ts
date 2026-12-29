@@ -164,15 +164,13 @@ export function parseNomination(
  * Normalize song names for better matching by handling common variations
  */
 function normalizeSongName(songName: string): string {
-  return (
-    songName
-      .toLowerCase()
-      // Replace hyphens with spaces (e.g., "People-Vultures" -> "People Vultures")
-      .replaceAll("-", " ")
-      // Normalize multiple spaces to single space
-      .replaceAll(/\s+/gu, " ")
-      .trim()
-  );
+  return songName
+    .toLowerCase()
+    // Replace hyphens with spaces (e.g., "People-Vultures" -> "People Vultures")
+    .replaceAll("-", " ")
+    // Normalize multiple spaces to single space
+    .replaceAll(/\s+/gu, " ")
+    .trim();
 }
 
 /**

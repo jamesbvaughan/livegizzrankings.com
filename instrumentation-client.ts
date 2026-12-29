@@ -13,6 +13,10 @@ import {
 init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
+  // Send events through our own server to circumvent ad-blockers. They're
+  // forwarded by `serveTunnelIntegration` in `sentry.server.config.ts`.
+  tunnel: { path: "/monitoring" },
+
   // Add optional integrations for additional features
   integrations: [
     replayIntegration({

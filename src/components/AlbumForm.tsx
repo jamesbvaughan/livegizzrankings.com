@@ -31,6 +31,8 @@ export default function AlbumForm({
     getFormValue(formData, "bandcampAlbumId") ?? album?.bandcampAlbumId ?? "",
   );
 
+  const [today] = useState(() => new Date().toISOString().split("T")[0]);
+
   const handleBandcampAlbumIdChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
       setBandcampAlbumId(extractBandcampAlbumId(e.target.value));
@@ -78,7 +80,7 @@ export default function AlbumForm({
         type="date"
         required
         min="1960-01-01"
-        max={new Date().toISOString().split("T")[0]}
+        max={today}
         defaultValue={
           getFormValue(formData, "releaseDate") ?? album?.releaseDate
         }

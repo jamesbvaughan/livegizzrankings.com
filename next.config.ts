@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
   },
   cacheComponents: true,
+  // Keeps the existing `<Link>` prefetching behavior. See
+  // https://nextjs.org/docs/app/guides/adopting-partial-prefetching
+  partialPrefetching: false,
   typedRoutes: true,
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   images: {
@@ -64,12 +67,6 @@ const sentryConfig: SentryBuildOptions = {
 
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
-
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  tunnelRoute: "/monitoring",
 
   // Automatically annotate React components to show their full name in breadcrumbs and session replay
   reactComponentAnnotation: {
