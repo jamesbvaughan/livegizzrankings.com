@@ -1,19 +1,12 @@
 "use client";
 
 import type { ChartData, ChartOptions, Plugin } from "chart.js";
-import {
-  CategoryScale,
-  Chart,
-  LineElement,
-  LinearScale,
-  PointElement,
-} from "chart.js";
+import { Chart, LineElement, LinearScale, PointElement } from "chart.js";
 import { useMemo } from "react";
 import { Line } from "react-chartjs-2";
 
-import type { Vote } from "@/drizzle/schema";
+import type { LeftRightPoint } from "./getLeftRightStats";
 
-Chart.register(CategoryScale);
 Chart.register(LinearScale);
 Chart.register(PointElement);
 Chart.register(LineElement);
@@ -23,6 +16,8 @@ const chartOptions: ChartOptions<"line"> = {
   animation: false,
   scales: {
     x: {
+      type: "linear",
+      min: 0,
       title: {
         display: true,
         text: "Number of votes",
@@ -89,40 +84,25 @@ const chartPlugins: Plugin<"line">[] = [
   },
 ];
 
-export function LeftRightChart({ votes }: { votes: Vote[] }) {
-  const data = useMemo<ChartData<"line", (number | null)[], number>>(() => {
-    const ratios: (number | null)[] = [];
-
-    let leftVotes = 0;
-    let rightVotes = 0;
-    for (const vote of votes) {
-      if (vote.winnerId === vote.performance1Id) {
-        leftVotes++;
-      } else {
-        rightVotes++;
-      }
-      // Until the first right-side vote, the ratio would be Infinity; render
-      // those points as gaps instead of putting non-finite values in the
-      // dataset.
-      ratios.push(rightVotes === 0 ? null : leftVotes / rightVotes);
-    }
-
-    const labels = votes.map((_, index) => index + 1);
-
-    return {
-      labels,
+export function LeftRightChart({ points }: { points: LeftRightPoint[] }) {
+  const data = useMemo<ChartData<"line", { x: number; y: number | null }[]>>(
+    () => ({
       datasets: [
         {
           label: "Ratio",
-          data: ratios,
+          data: points.map(({ voteCount, ratio }) => ({
+            x: voteCount,
+            y: ratio,
+          })),
           borderColor: "red",
           pointRadius: 0,
           pointHoverRadius: 0,
-          tension: 0.0,
+          tension: 0,
         },
       ],
-    };
-  }, [votes]);
+    }),
+    [points],
+  );
 
   return (
     <Line
