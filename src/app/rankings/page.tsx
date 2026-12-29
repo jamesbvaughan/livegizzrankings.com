@@ -1,8 +1,10 @@
+import { desc } from "drizzle-orm";
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { PageContent, PageTitle } from "@/components/ui";
 import { db } from "@/drizzle/db";
+import { performances as performancesTable } from "@/drizzle/schema";
 import { getPerformanceTitle } from "@/utils";
 
 export const metadata: Metadata = {
@@ -13,10 +15,11 @@ export default async function Rankings() {
   "use cache";
   // Elo ratings change with every vote, so the `vote` action invalidates the
   // "performances" tag.
-  cacheTag("performances");
+  cacheTag("performances", "songs", "shows");
   cacheLife("hours");
 
   const performances = await db.query.performances.findMany({
+    orderBy: desc(performancesTable.eloRating),
     with: { song: true, show: true },
   });
 
