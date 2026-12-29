@@ -50,7 +50,8 @@ async function addToResendAudience(data: {
 
   const resend = await getResendClient();
 
-  const result = await resend.contacts.create({
+  // The Resend client returns errors instead of throwing them.
+  const { data: contact, error } = await resend.contacts.create({
     // Resend migrated audiences to segments; existing audience IDs are now
     // segment IDs.
     // https://resend.com/docs/dashboard/segments/migrating-from-audiences-to-segments
@@ -61,5 +62,10 @@ async function addToResendAudience(data: {
     unsubscribed: false,
   });
 
-  console.log("Successfully added contact to Resend:", result);
+  if (error) {
+    // Fail the webhook so that Clerk retries it.
+    throw new Error(`Failed to add contact to Resend: ${error.message}`);
+  }
+
+  console.log("Successfully added contact to Resend:", contact.id);
 }

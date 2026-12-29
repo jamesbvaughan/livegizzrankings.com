@@ -98,7 +98,8 @@ export async function sendEditNotification(data: EditNotificationData) {
     const subject = `🎸 Live Gizz Edit: ${data.action.toUpperCase()} ${data.entityType}${entityTitle ? ` - ${entityTitle}` : ""}`;
 
     const resend = await getResendClient();
-    await resend.emails.send({
+    // The Resend client returns errors instead of throwing them.
+    const { error } = await resend.emails.send({
       from: "Live Gizz Rankings <notifications@livegizzrankings.com>",
       to: [process.env.NOTIFICATION_EMAIL],
       subject,
@@ -116,6 +117,10 @@ export async function sendEditNotification(data: EditNotificationData) {
         />
       ),
     });
+
+    if (error) {
+      throw new Error(error.message);
+    }
 
     console.log("Email notification sent successfully");
   } catch (error) {
